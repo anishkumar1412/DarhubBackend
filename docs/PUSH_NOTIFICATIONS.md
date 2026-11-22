@@ -247,7 +247,7 @@ type live in `services/notificationTemplates.js` (English + Hindi).
 | Event (hook point) | Type | Recipient | Notes |
 |---|---|---|---|
 | Admin assigns work (`assignWork`) | `WORK_ASSIGNED` | pilot (+co-pilot) | only for new days or days handed to another pilot |
-| | `PILOT_ASSIGNED` | farmer | names the pilot |
+| Pilot accepts (`confirmAssignment`) | `PILOT_ASSIGNED` | farmer | names the pilot; sent only after the pilot says yes, never on the admin's assignment (the pilot can still decline) |
 | Admin books for a farmer (`createOrder`) | `BOOKING_CONFIRMED` | farmer | a farmer booking for themselves is not notified |
 | Order → `ORDER_ACCEPTED` (`updateOrderStatus`) | `BOOKING_ACCEPTED` | farmer | |
 | Order → `JOB_STARTED` | `JOB_STARTED` | farmer | |

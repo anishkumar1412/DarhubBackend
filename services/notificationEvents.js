@@ -88,7 +88,10 @@ export const onBookingCreatedByAdmin = async ({ order, actorId, transaction }) =
   }
 };
 
-/** The admin assigned work: the pilot(s) get the new days, the farmer learns who is coming. */
+/**
+ * The admin assigned work: the pilot(s) get the new days. The farmer is NOT told yet: the pilot can still decline, so
+ * the farmer hears about the pilot only when the pilot accepts (onPilotAccepted).
+ */
 export const onWorkAssigned = async ({ order, pilotId, coPilotId = null, newDates = [], actorId = null, transaction }) => {
   try {
     if (!newDates.length) return;
@@ -101,17 +104,25 @@ export const onWorkAssigned = async ({ order, pilotId, coPilotId = null, newDate
       userIds: crew, type: T.WORK_ASSIGNED, vars: { ...ctx.vars, dates },
       dedupeKey: `${T.WORK_ASSIGNED}:${order.booking_id}:${dayKey}`, transaction,
     });
-
-    const farmerId = farmerIdOf(order);
-    if (farmerId && farmerId !== actorId) {
-      const profile = await db.UserProfile.findOne({ where: { user_id: pilotId }, attributes: ['first_name', 'last_name'], transaction });
-      await notifyUsers({
-        userIds: [farmerId], type: T.PILOT_ASSIGNED, vars: { ...ctx.vars, dates, pilot_name: fullName(profile) },
-        dedupeKey: `${T.PILOT_ASSIGNED}:${order.booking_id}:${pilotId}:${dayKey}`, transaction,
-      });
-    }
   } catch (err) {
     logger.error(`[notifications] onWorkAssigned failed: ${err.message}`);
+  }
+};
+
+/** The pilot accepted day(s): now the farmer is told which pilot is coming. */
+export const onPilotAccepted = async ({ order, pilotId, dates = [], actorId = null, transaction }) => {
+  try {
+    if (!dates.length) return;
+    const farmerId = farmerIdOf(order);
+    if (!farmerId || farmerId === actorId) return;
+    const ctx = await loadContext(order, transaction);
+    const profile = await db.UserProfile.findOne({ where: { user_id: pilotId }, attributes: ['first_name', 'last_name'], transaction });
+    await notifyUsers({
+      userIds: [farmerId], type: T.PILOT_ASSIGNED, vars: { ...ctx.vars, dates: formatDateRange(dates), pilot_name: fullName(profile) },
+      dedupeKey: `${T.PILOT_ASSIGNED}:${order.booking_id}:${pilotId}:${[...dates].sort().join(',')}`, transaction,
+    });
+  } catch (err) {
+    logger.error(`[notifications] onPilotAccepted failed: ${err.message}`);
   }
 };
 

@@ -124,6 +124,8 @@ const buildAssignments = async (pilotId, logsByBooking, { detail = false } = {})
         date,
         day_status: status,                     // scheduled | confirmed | started | completed | declined
         is_today: date === today,
+        // accepting works on any open day, today or in the future; only STARTING is limited to the day itself
+        can_accept: !closed && status === 'scheduled',
         can_start: orderAllowsStart && status === 'confirmed' && date <= today,
         can_end: !closed && status === 'started',
         drone_id: log.drone_id,
@@ -155,8 +157,9 @@ const buildAssignments = async (pilotId, logsByBooking, { detail = false } = {})
       order_status: order.order_status,
       request_status,
       mission_state,
-      // A pilot can only accept today's work: the app enables Accept only when this is true and otherwise tells the
-      // pilot which day is next
+      // A pilot can accept a day at any time (even a future one) but can only start it on that day:
+      // `can_accept` = something is waiting for the pilot's yes/no; `can_start` on each day says when work may begin
+      can_accept: !closed && days.some((d) => d.day_status === 'scheduled'),
       can_accept_today: !closed && days.some((d) => d.is_today && d.day_status === 'scheduled'),
       next_accept_date: closed ? null : (days.find((d) => d.date >= today && d.day_status === 'scheduled')?.date || null),
       crop_name: cropById[order.crop_type_id]?.name || null,
