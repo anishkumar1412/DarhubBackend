@@ -4,6 +4,7 @@ import db from "../models/index.js";
 import { uploadToCloudinary, destroyUpload } from '../middleware/upload.js';
 import { OrderStatusEnum, PILOT_STARTABLE_ORDER_STATUSES } from '../utils/enums.js';
 import { updateOrderStatus } from '../utils/orderUtils.js';
+import { onPilotAccepted } from '../services/notificationEvents.js';
 import { ApiError } from '../utils/apiError.js';
 import { respondWithError } from '../middleware/errorHandler.js';
 import { parseDateOnly, todayIST, toYMD, readDayData, getDayStatus, stripDecline } from '../utils/dateUtils.js';
@@ -797,16 +798,16 @@ export const confirmAssignment = async (req, res) => {
     // ── 6. Normalize accepted_dates to UTC midnight strings ──────────
     //      e.g. "2026-07-20" → "2026-07-20" (compare with DB dates)
     // accept_all: every day assigned to this pilot that is still open (not started/finished)
-    // A pilot can only accept TODAY's work (India date): never a past or future day.
-    const today = todayIST();
+    // A pilot can accept a day at any time, including one in the future (accepting is only a yes/no to the
+    // assignment). STARTING is what is tied to the date: start-day refuses a day that is still in the future.
     const datesToAccept = accept_all === true
-      ? pilotLogs.filter(l => toYMD(l.working_date) === today && ['scheduled', 'confirmed', 'declined'].includes(getDayStatus(l))).map(l => toYMD(l.working_date))
+      ? pilotLogs.filter(l => ['scheduled', 'confirmed', 'declined'].includes(getDayStatus(l))).map(l => toYMD(l.working_date))
       : accepted_dates;
 
     if (accept_all === true && datesToAccept.length === 0) {
       return res.status(409).json({
         success: false,
-        message: `You can only accept work for today (${today}). No open work is scheduled for you today on this booking.`,
+        message: 'No open work is waiting for your response on this booking.',
       });
     }
 
@@ -820,14 +821,6 @@ export const confirmAssignment = async (req, res) => {
     }
     const normalizedAccepted = new Set(parsedAccepted.map(x => toYMD(x.date)));
 
-    const notToday = [...normalizedAccepted].filter(d => d !== today);
-    if (notToday.length > 0) {
-      return res.status(400).json({
-        success: false,
-        message: `You can only accept work for today (${today}). Not allowed: ${notToday.join(', ')}`,
-        invalid_dates: notToday,
-      });
-    }
 
     // ── 7. Validate that all accepted_dates actually belong to this pilot ─
     const assignedDatesSet = new Set(
@@ -884,6 +877,11 @@ export const confirmAssignment = async (req, res) => {
       if (hasAnyAccepted &&
           (order.order_status === OrderStatusEnum.WAITING_FOR_CONFIRMATION || order.order_status === OrderStatusEnum.ORDER_PLACED)) {
         await updateOrderStatus(booking_id, OrderStatusEnum.ORDER_ACCEPTED, "Pilot confirmed assignment", pilot_user_id, t);
+      }
+
+      // The farmer hears who is coming only now, once the pilot has said yes (an assignment can still be declined)
+      if (results.accepted.length) {
+        await onPilotAccepted({ order, pilotId: pilot_user_id, dates: results.accepted, actorId: pilot_user_id, transaction: t });
       }
       return null;
     });
