@@ -15,6 +15,7 @@
  *         protected routes just like any other admin.
  */
 
+import bcrypt from 'bcryptjs';
 import { Op } from 'sequelize';
 import db from '../models/index.js';
 import env from '../config/env.js';
@@ -47,6 +48,11 @@ const ensureSuperAdminRole = async (t) => {
   });
   return role;
 };
+
+// When SUPER_ADMIN_PASSWORD is set the super admin is created already activated, so no setup link is needed.
+const seedPassword = () => env.SUPER_ADMIN_PASSWORD || null;
+
+const hashSeedPassword = (plain) => bcrypt.hash(plain, 12);
 
 const dispatchSetupEmail = async (email, fullName, rawToken) => {
   const setupLink = buildSetupLink(rawToken);
@@ -145,6 +151,8 @@ export const bootstrapSuperAdmin = async () => {
       const expiresAt = new Date(
         Date.now() + (env.ADMIN_SETUP_EXPIRY_HOURS || 24) * 60 * 60 * 1000
       );
+      const plainPassword = seedPassword();
+      const passwordHash  = plainPassword ? await hashSeedPassword(plainPassword) : null;
 
       let superAdminRole;
 
@@ -154,7 +162,7 @@ export const bootstrapSuperAdmin = async () => {
         const user = await User.create(
           {
             email,
-            password:      null,
+            password:      passwordHash,
             username:      fullName,
             mobile_number: null,
             is_superuser:  true,
@@ -168,9 +176,9 @@ export const bootstrapSuperAdmin = async () => {
             user_id:                user.id,
             full_name:              fullName,
             email,
-            is_verified:            false,
-            setup_token:            hashed,
-            setup_token_expires_at: expiresAt,
+            is_verified:            Boolean(passwordHash),
+            setup_token:            passwordHash ? null : hashed,
+            setup_token_expires_at: passwordHash ? null : expiresAt,
           },
           { transaction: t }
         );
@@ -186,6 +194,10 @@ export const bootstrapSuperAdmin = async () => {
       // ── NEW: grant all privileges ─────────────────────────────
       await ensureSuperAdminHasAllPrivileges(superAdminRole);
 
+      if (passwordHash) {
+        console.log(`✅ [Bootstrap] Super admin (${email}) seeded as active — no setup link needed.`);
+        return;
+      }
       await dispatchSetupEmail(email, fullName, raw);
       return;
     }
@@ -202,18 +214,24 @@ export const bootstrapSuperAdmin = async () => {
       const expiresAt = new Date(
         Date.now() + (env.ADMIN_SETUP_EXPIRY_HOURS || 24) * 60 * 60 * 1000
       );
+      const plainPassword = seedPassword();
+      const passwordHash  = plainPassword ? await hashSeedPassword(plainPassword) : null;
 
       await sequelize.transaction(async (t) => {
         superAdminRole = await ensureSuperAdminRole(t);
+
+        if (passwordHash) {
+          await existingUser.update({ password: passwordHash, is_superuser: true }, { transaction: t });
+        }
 
         await AdminProfile.create(
           {
             user_id:                existingUser.id,
             full_name:              fullName,
             email,
-            is_verified:            false,
-            setup_token:            hashed,
-            setup_token_expires_at: expiresAt,
+            is_verified:            Boolean(passwordHash),
+            setup_token:            passwordHash ? null : hashed,
+            setup_token_expires_at: passwordHash ? null : expiresAt,
           },
           { transaction: t }
         );
@@ -232,6 +250,10 @@ export const bootstrapSuperAdmin = async () => {
 
       console.log(`♻️  [Bootstrap] AdminProfile recreated for ${email}`);
       await ensureSuperAdminHasAllPrivileges(superAdminRole);
+      if (passwordHash) {
+        console.log(`✅ [Bootstrap] Super admin (${email}) activated — no setup link needed.`);
+        return;
+      }
       await dispatchSetupEmail(email, fullName, raw);
       return;
     }
@@ -256,7 +278,23 @@ export const bootstrapSuperAdmin = async () => {
       return;
     }
 
-    // ── CASE D: Exists but not verified — refresh setup token ─────
+    // ── CASE D: Exists but not verified ───────────────────────────
+    // With SUPER_ADMIN_PASSWORD set, activate directly instead of sending a link.
+    const plainPassword = seedPassword();
+    if (plainPassword) {
+      const passwordHash = await hashSeedPassword(plainPassword);
+      await sequelize.transaction(async (t) => {
+        await existingUser.update({ password: passwordHash, is_superuser: true }, { transaction: t });
+        await profile.update(
+          { is_verified: true, setup_token: null, setup_token_expires_at: null },
+          { transaction: t }
+        );
+      });
+      console.log(`✅ [Bootstrap] Super admin (${email}) activated — no setup link needed.`);
+      return;
+    }
+
+    // No seed password configured — fall back to refreshing the setup link.
     const { raw, hashed } = generateOneTimeToken();
     const expiresAt = new Date(
       Date.now() + (env.ADMIN_SETUP_EXPIRY_HOURS || 24) * 60 * 60 * 1000

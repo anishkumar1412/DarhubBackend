@@ -50,6 +50,8 @@ const PRIVILEGES = [
   ['reports:export',      'Export reports to CSV / PDF'],
   ['audit:view',          'View system audit logs'],
   ['dashboard:view',      'Access the admin dashboard'],
+  ['documents:view',      'View pilot documents awaiting verification'],
+  ['documents:review',    'Approve or reject pilot documents'],
 ];
 
 const ALL = '__ALL__';
@@ -69,6 +71,7 @@ const ROLES = [
       'working_days:view', 'working_days:manage',
       'reports:view',
       'admins:view',
+      'documents:view', 'documents:review',
     ],
   },
   {

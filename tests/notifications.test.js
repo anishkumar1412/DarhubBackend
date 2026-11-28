@@ -67,7 +67,7 @@ test('backoff doubles from 30s, caps at 1h and stays within 20% jitter', () => {
 
 const sampleVars = {
   booking_id: '3580accc-442d-44bb-8f05-9d9e195ad23f', crop: 'Maize', acres: 3, village: 'Moraiya', dates: '1 Nov – 2 Nov',
-  pilot_name: 'Vikram Shinde', reason: 'Rain', needs_accept: true, title: 'Hello', body: 'World',
+  pilot_name: 'Vikram Shinde', reason: 'Rain', document_name: 'Aadhar Card', document_type_id: 10, needs_accept: true, title: 'Hello', body: 'World',
 };
 
 test('every template renders in every language with no missing variables', () => {
@@ -92,10 +92,10 @@ test('unknown language falls back to English; unknown type is a programming erro
 });
 
 test('cancellations and schedule changes ignore the mute setting; ordinary updates do not', () => {
-  for (const type of ['BOOKING_CANCELLED', 'WORK_CANCELLED', 'WORK_SCHEDULE_CHANGED', 'WORK_UNASSIGNED']) {
+  for (const type of ['BOOKING_CANCELLED', 'WORK_CANCELLED', 'WORK_SCHEDULE_CHANGED', 'WORK_UNASSIGNED', 'DOCUMENT_REJECTED']) {
     assert.equal(renderNotification(type, sampleVars).critical, true, type);
   }
-  for (const type of ['JOB_STARTED', 'PILOT_ASSIGNED', 'WORK_TODAY']) {
+  for (const type of ['JOB_STARTED', 'PILOT_ASSIGNED', 'WORK_TODAY', 'DOCUMENT_APPROVED']) {
     assert.equal(renderNotification(type, sampleVars).critical, false, type);
   }
 });

@@ -55,6 +55,8 @@ import vendorRouter from "./routes/vendorRoutes.js";
 
 // Pilot work updates
 import pilotWorkRouter from "./routes/pilotWork.routes.js";
+import documentVerificationRouter from "./routes/documentVerificationRoutes.js";
+import pilotDocumentRouter from "./routes/pilotDocumentRoutes.js";
 
 // Farmer-facing booking API
 import farmerRouter from "./routes/farmerRoutes.js";
@@ -179,12 +181,14 @@ app.get("/health", async (req, res) => {
 [router, userRouter, locationRoutes, orderRouter, cropRouter, workingDaysRouter, fertilizerRouter, warehouseRouter,
   adminAuthRouter, adminAccountRouter, rolesRouter, privilegesRouter, rolePrivilegesRouter, userRolesRouter,
   inventoryRouter, droneStatusRouter, pilotMaintenanceRouter, vendorRouter, pilotWorkRouter, farmerRouter,
+  documentVerificationRouter, pilotDocumentRouter,
 ].forEach(checkRouteParams);
 
 // Existing routes
 app.use('/api', userRouter);
 app.use('/api/locations', locationRoutes);
 app.use('/api/pilot/work', pilotWorkRouter);
+app.use('/api/pilot/documents', pilotDocumentRouter);
 
 // ── Who may call what ─────────────────────────────────────────────
 // These areas are the admin panel's back office (catalogues, inventory, vendors, pricing rules). They used to be
@@ -214,6 +218,9 @@ app.use('/admin/role-privileges', rolePrivilegesRouter);
 
 // User ↔ Role assignments
 app.use('/admin/user-roles', userRolesRouter);
+
+// Pilot document verification (approve / reject uploaded documents)
+app.use('/admin/documents', documentVerificationRouter);
 
 // Inventory dashboard
 app.use('/inventory', adminOnly, inventoryRouter);

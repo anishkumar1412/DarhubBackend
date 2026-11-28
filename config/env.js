@@ -79,6 +79,8 @@ const envSchema = Joi.object({
   ADMIN_PANEL_URL:          Joi.string().default('http://localhost:3001'),
   SUPER_ADMIN_EMAIL:        Joi.string().email().optional(),
   SUPER_ADMIN_NAME:         Joi.string().default('Super Admin'),
+  // When set, the super admin is seeded already activated with this password (no setup link needed).
+  SUPER_ADMIN_PASSWORD:     Joi.string().min(8).optional(),
   ADMIN_SETUP_EXPIRY_HOURS: Joi.number().default(24),
   ADMIN_RESET_EXPIRY_HOURS: Joi.number().default(1),
 
@@ -194,6 +196,7 @@ const env = {
   ADMIN_PANEL_URL:          envVars.ADMIN_PANEL_URL,
   SUPER_ADMIN_EMAIL:        envVars.SUPER_ADMIN_EMAIL,
   SUPER_ADMIN_NAME:         envVars.SUPER_ADMIN_NAME,
+  SUPER_ADMIN_PASSWORD:     envVars.SUPER_ADMIN_PASSWORD,
   ADMIN_SETUP_EXPIRY_HOURS: envVars.ADMIN_SETUP_EXPIRY_HOURS,
   ADMIN_RESET_EXPIRY_HOURS: envVars.ADMIN_RESET_EXPIRY_HOURS,
 

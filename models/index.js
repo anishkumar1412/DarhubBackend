@@ -52,6 +52,7 @@ import Fertilizer from './Fertilizer.js';
 import UserUpiDetails from './UserUpiDetails.js';
 import UserBankDetails from './UserBankDetails.js';
 import UserDocuments from './UserDocuments.js';
+import UserDocumentReview from './UserDocumentReview.js';
 import OtpVerification from './OtpVerification.js';
 import IdempotencyKey from './IdempotencyKey.js';
 import DeviceToken from './DeviceToken.js';
@@ -213,6 +214,7 @@ const db = {
   UserUpiDetails: UserUpiDetails(sequelize, DataTypes),
   UserBankDetails: UserBankDetails(sequelize, DataTypes),
   UserDocuments: UserDocuments(sequelize, DataTypes),
+  UserDocumentReview: UserDocumentReview(sequelize, DataTypes),
   OtpVerification: OtpVerification(sequelize, DataTypes),
   IdempotencyKey: IdempotencyKey(sequelize, DataTypes),
   // Push notifications (docs/PUSH_NOTIFICATIONS.md)

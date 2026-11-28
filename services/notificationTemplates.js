@@ -75,8 +75,8 @@ export const TEMPLATES = {
   [T.WORK_ASSIGNED]: {
     category: C.WORK, priority: 'high', ttlHours: 48, data: (v) => ({ booking_id: v.booking_id, screen: 'REQUESTS' }),
     text: {
-      en: (v) => ({ title: 'New work assigned', body: `${v.crop}, ${v.acres} acres at ${v.village} on ${v.dates}. Open the app to accept it on the day.` }),
-      hi: (v) => ({ title: 'नया काम मिला', body: `${v.crop}, ${v.acres} एकड़, ${v.village}, ${v.dates}। उसी दिन ऐप में स्वीकार करें।` }),
+      en: (v) => ({ title: 'New work assigned', body: `${v.crop}, ${v.acres} acres at ${v.village} on ${v.dates}. Open the app to accept it. You can start it on the day.` }),
+      hi: (v) => ({ title: 'नया काम मिला', body: `${v.crop}, ${v.acres} एकड़, ${v.village}, ${v.dates}। ऐप में स्वीकार करें। काम उसी दिन शुरू होगा।` }),
     },
   },
   [T.WORK_TODAY]: {
@@ -106,6 +106,23 @@ export const TEMPLATES = {
     text: {
       en: (v) => ({ title: 'Removed from a booking', body: `The farmer rescheduled booking ${shortId(v.booking_id)}. You are no longer assigned to it.` }),
       hi: (v) => ({ title: 'बुकिंग से हटाया गया', body: `किसान ने बुकिंग ${shortId(v.booking_id)} की तारीख बदल दी है। अब आप इससे जुड़े नहीं हैं।` }),
+    },
+  },
+
+  // ── Pilot documents ─────────────────────────────────────────────────────────
+  [T.DOCUMENT_APPROVED]: {
+    category: C.SYSTEM, priority: 'normal', ttlHours: 72, data: (v) => ({ screen: 'DOCUMENTS', document_type: v.document_type_id }),
+    text: {
+      en: (v) => ({ title: 'Document approved', body: `Your ${v.document_name} has been verified.` }),
+      hi: (v) => ({ title: 'दस्तावेज़ मंज़ूर हुआ', body: `आपका ${v.document_name} सत्यापित हो गया है।` }),
+    },
+  },
+  // critical: the pilot has to act (upload the document again), so a muted "system" category must not hide it
+  [T.DOCUMENT_REJECTED]: {
+    category: C.SYSTEM, critical: true, priority: 'high', ttlHours: 168, data: (v) => ({ screen: 'DOCUMENTS', document_type: v.document_type_id }),
+    text: {
+      en: (v) => ({ title: 'Document rejected', body: `Your ${v.document_name} was not accepted. Reason: ${v.reason} Please upload it again.` }),
+      hi: (v) => ({ title: 'दस्तावेज़ अस्वीकृत', body: `आपका ${v.document_name} स्वीकार नहीं हुआ। कारण: ${v.reason} कृपया इसे दोबारा अपलोड करें।` }),
     },
   },
 

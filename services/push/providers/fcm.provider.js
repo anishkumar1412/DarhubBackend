@@ -48,10 +48,10 @@ const getMessaging = () => {
 
 export const fcmProvider = {
   name: 'fcm',
-  /** Sends up to 500 messages in one call; returns one result per message, in order. */
-  async send(messages) {
+  /** Sends up to 500 messages in one call; returns one result per message, in order. `dryRun`: FCM validates only. */
+  async send(messages, { dryRun = false } = {}) {
     const messaging = await getMessaging();
-    const batch = await messaging.sendEach(messages);
+    const batch = await messaging.sendEach(messages, dryRun);
     return batch.responses.map((r) => (r.success
       ? { ok: true, messageId: r.messageId }
       : { ok: false, errorCode: r.error?.code || 'messaging/unknown-error', errorMessage: String(r.error?.message || '').slice(0, 500) }));

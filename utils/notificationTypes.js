@@ -15,6 +15,9 @@ export const NotificationType = Object.freeze({
   WORK_CANCELLED: 'WORK_CANCELLED',
   WORK_SCHEDULE_CHANGED: 'WORK_SCHEDULE_CHANGED',
   WORK_UNASSIGNED: 'WORK_UNASSIGNED',
+  // pilot: document verification (admin approves or rejects an uploaded document)
+  DOCUMENT_APPROVED: 'DOCUMENT_APPROVED',
+  DOCUMENT_REJECTED: 'DOCUMENT_REJECTED',
   // anyone (admin test / announcements)
   ADMIN_MESSAGE: 'ADMIN_MESSAGE',
 });

@@ -149,6 +149,9 @@ export const getPilotProfile = async (req, res) => {
             document_type_name: docTypeMap[doc.document_type] || 'Unknown Document',
             original_name: doc.document_original_name,
             url: doc.document_url,
+            status: doc.status,
+            rejection_reason: doc.status === 'REJECTED' ? doc.rejection_reason : null,
+            reviewed_on: doc.reviewed_on,
             uploaded_at: doc.createdAt
           }))
         };

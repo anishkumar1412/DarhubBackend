@@ -11,6 +11,7 @@ import { OrderStatusEnum } from '../utils/enums.js';
 import { NotificationType as T } from '../utils/notificationTypes.js';
 import { toYMD, todayIST, parseDateOnly, getDayStatus } from '../utils/dateUtils.js';
 import { notifyUsers } from './notification.service.js';
+import { documentTypeName } from '../utils/documents.js';
 import { formatDateRange } from './notificationTemplates.js';
 
 const { Op } = db;
@@ -123,6 +124,21 @@ export const onPilotAccepted = async ({ order, pilotId, dates = [], actorId = nu
     });
   } catch (err) {
     logger.error(`[notifications] onPilotAccepted failed: ${err.message}`);
+  }
+};
+
+/** An admin approved or rejected a pilot's document: the pilot is told, with the admin's message when rejected. */
+export const onDocumentReviewed = async ({ document, approved, reason = null, reviewId, transaction }) => {
+  try {
+    await notifyUsers({
+      userIds: [document.user_id],
+      type: approved ? T.DOCUMENT_APPROVED : T.DOCUMENT_REJECTED,
+      vars: { document_name: documentTypeName(document.document_type), document_type_id: document.document_type, reason },
+      dedupeKey: `${approved ? T.DOCUMENT_APPROVED : T.DOCUMENT_REJECTED}:${document.id}:${reviewId}`,
+      transaction,
+    });
+  } catch (err) {
+    logger.error(`[notifications] onDocumentReviewed failed: ${err.message}`);
   }
 };
 
