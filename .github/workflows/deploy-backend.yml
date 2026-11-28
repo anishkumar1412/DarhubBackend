@@ -47,7 +47,9 @@ jobs:
           SSH_USER: ${{ secrets.DROPLET_USER }}
         run: |
           mkdir -p ~/.ssh
-          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
+          # tr: a key copied on Windows can carry CR characters, which make OpenSSH reject it
+          printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
+          ssh-keygen -y -f ~/.ssh/id_ed25519 > /dev/null || { echo "::error::DROPLET_SSH_KEY is not a valid private key. Paste the whole file again, from -----BEGIN to -----END."; exit 1; }
           ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts
           ssh "$SSH_USER@$HOST" "bash /var/www/DarhubBackend/deploy.sh"
