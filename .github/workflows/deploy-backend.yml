@@ -1,0 +1,53 @@
+name: Deploy backend
+
+# Every push to main: run the tests, then deploy to the DigitalOcean droplet over SSH.
+# One-time server and GitHub setup: docs/DEPLOY_DIGITALOCEAN.md
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:          # also a manual "Run workflow" button on the Actions tab
+
+concurrency:                  # two quick pushes never deploy at the same time
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Unit tests (no database needed)
+        run: node --test tests/*.test.js
+        env:
+          NODE_ENV: test
+          DB_HOST: 127.0.0.1
+          DB_PORT: 5432
+          DB_USER: ci
+          DB_PASSWORD: ci
+          DB_NAME: ci
+          DB_DIALECT: postgres
+          JWT_SECRET: ci-secret-ci-secret-ci-secret-1234
+          JWT_REFRESH_SECRET: ci-refresh-ci-refresh-ci-refresh-1234
+          SUPER_ADMIN_EMAIL: ci@example.com
+
+  deploy:
+    needs: test               # only when the tests passed
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Deploy over SSH
+        env:
+          SSH_KEY: ${{ secrets.DROPLET_SSH_KEY }}
+          HOST: ${{ secrets.DROPLET_HOST }}
+          SSH_USER: ${{ secrets.DROPLET_USER }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts
+          ssh "$SSH_USER@$HOST" "bash /var/www/DarhubBackend/deploy.sh"
